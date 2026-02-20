@@ -54,20 +54,23 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun WellnessScreen(modifier: Modifier = Modifier, wellnessViewModel: WellnessViewModel = viewModel()) {
+fun WellnessScreen(modifier: Modifier = Modifier) {
+
     Column(modifier = modifier) {
         StatefulCounter()
 
-        WellnessTasksList(list = wellnessViewModel.tasks, onCheckedTask = { task, checked ->
-            wellnessViewModel.changeTaskChecked(task, checked)
-        },
-            onCloseTask = { task -> wellnessViewModel.remove(task) })
+        val list = remember { getWellnessTasks().toMutableStateList() }
+
+        WellnessTasksList(
+            list = list,
+            onCloseTask = { task -> list.remove(task) })
     }
 }
 
 @Composable
-fun StatefulCounter(modifier: Modifier = Modifier, wellnessViewModel: WellnessViewModel = viewModel()) {
-    StatelessCounter(wellnessViewModel.count, { wellnessViewModel.increment() }, modifier)
+fun StatefulCounter(modifier: Modifier = Modifier) {
+    var count by rememberSaveable { mutableStateOf(0) }
+    StatelessCounter(count, { count++ }, modifier)
 }
 
 @Composable
@@ -85,10 +88,10 @@ fun StatelessCounter(count: Int, onIncrement: () -> Unit, modifier: Modifier = M
 @Composable
 fun WellnessTasksList(
     list: List<WellnessTask>,
-    onCheckedTask: (WellnessTask, Boolean) -> Unit,
     onCloseTask: (WellnessTask) -> Unit,
     modifier: Modifier = Modifier
 ) {
+
     LazyColumn(
         modifier = modifier
     ) {
@@ -98,8 +101,6 @@ fun WellnessTasksList(
         ) { task ->
             WellnessTaskItem(
                 taskName = task.label,
-                checked = task.checked,
-                onCheckedChange = { checked -> onCheckedTask(task, checked) },
                 onClose = { onCloseTask(task) }
             )
         }
@@ -109,11 +110,12 @@ fun WellnessTasksList(
 @Composable
 fun WellnessTaskItem(
     taskName: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+
+    var checked by rememberSaveable { mutableStateOf(false) }
+
     Row(
         modifier = modifier, verticalAlignment = Alignment.CenterVertically
     ) {
@@ -125,7 +127,7 @@ fun WellnessTaskItem(
         )
         Checkbox(
             checked = checked,
-            onCheckedChange = onCheckedChange
+            onCheckedChange = { checked = it },
         )
         IconButton(onClick = onClose) {
             Icon(Icons.Filled.Close, contentDescription = "Close")
